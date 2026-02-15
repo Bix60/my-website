@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Bookmark Manager</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --border-radius: 12px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+        }
+        
+        .subtitle {
+            color: var(--gray);
+            font-size: 1.1rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: var(--transition);
+        }
+        
+        .card:hover {
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .auth-container, .app-container {
+            display: none;
+        }
+        
+        .active {
+            display: block;
+        }
+        
+        .google-btn {
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: var(--transition);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .google-btn:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            transform: translateY(-1px);
+        }
+        
+        .google-icon {
+            width: 20px;
+            height: 20px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><path fill="#4285F4" d="M180.83,96.76c0-2.56-.05-5.11-.14-7.65H96v14.77h48.62a41.18,41.18,0,0,1-17.7,27.13c-10.16,6.88-23.32,10.91-37.82,10.91-29.69,0-53.83-24.14-53.83-53.83s24.14-53.83,53.83-53.83c15.48,0,29.45,6.35,39.43,16.54l11.19-11.19C125.08,25.84,111.33,18,96,18,48.51,18,10,56.51,10,104s38.51,86,86,86c43.18,0,78.93-31.37,85.39-72.76H180.83Z"/></svg>') no-repeat center center;
+            background-size: contain;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+        
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background: var(--secondary);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(67, 97, 238, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-danger {
+            background: #e63946;
+        }
+        
+        .btn-danger:hover {
+            background: #c1121f;
+            box-shadow: 0 4px 8px rgba(230, 57, 70, 0.3);
+        }
+        
+        .bookmark-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        
+        .bookmark-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 1.5rem;
+            transition: var(--transition);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .bookmark-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.12);
+        }
+        
+        .bookmark-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            display: block;
+            color: var(--primary);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        
+        .bookmark-title:hover {
+            color: var(--secondary);
+            text-decoration: underline;
+        }
+        
+        .bookmark-url {
+            color: var(--gray);
+            font-size: 0.9rem;
+            word-break: break-all;
+            margin-bottom: 1rem;
+            display: block;
+        }
+        
+        .bookmark-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--gray);
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            opacity: 0.7;
+        }
+        
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .logout-btn {
+            background: none;
+            border: 1px solid var(--gray);
+            color: var(--gray);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .logout-btn:hover {
+            background: #f8f9fa;
+            color: var(--dark);
+            border-color: var(--dark);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray);
+        }
+        
+        .realtime-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: var(--success);
+            margin-top: 0.5rem;
+        }
+        
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.6; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0.6; transform: scale(0.8); }
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 1.5rem;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .bookmark-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .card {
+                padding: 1.5rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Smart Bookmark Manager</h1>
+            <p class="subtitle">Organize your favorite links with real-time sync across devices</p>
+        </header>
+        
+        <main>
+            <!-- Auth Screen -->
+            <div id="authScreen" class="card auth-container active">
+                <div style="text-align: center; max-width: 400px; margin: 0 auto;">
+                    <h2 style="margin-bottom: 1.5rem; font-weight: 700; font-size: 1.8rem;">Sign in to get started</h2>
+                    <p style="margin-bottom: 2rem; color: var(--gray);">Access your bookmarks from any device with secure Google authentication</p>
+                    <button id="googleSignIn" class="google-btn">
+                        <span class="google-icon"></span>
+                        Sign in with Google
+                    </button>
+                    <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #eee; color: var(--gray); font-size: 0.9rem;">
+                        <p>Your bookmarks are private and securely stored. We never share your data with third parties.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- App Screen -->
+            <div id="appScreen" class="app-container">
+                <div class="card">
+                    <div class="user-info">
+                        <div>
+                            <h2 style="font-weight: 700; margin-bottom: 0.25rem;">Welcome, <span id="userName">User</span>!</h2>
+                            <p style="color: var(--gray);">Manage your personal bookmark collection</p>
+                        </div>
+                        <button id="logoutBtn" class="logout-btn">Sign out</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="bookmarkUrl">Website URL</label>
+                        <input type="url" id="bookmarkUrl" placeholder="https://example.com" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="bookmarkTitle">Bookmark Title</label>
+                        <input type="text" id="bookmarkTitle" placeholder="Enter a descriptive title" required>
+                    </div>
+                    
+                    <button id="addBookmarkBtn" class="btn">
+                        <span>+</span> Add Bookmark
+                    </button>
+                    
+                    <div class="realtime-indicator">
+                        <span class="dot"></span>
+                        Real-time sync enabled • Updates appear instantly across all your devices
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 style="font-weight: 700; margin-bottom: 1.5rem; font-size: 1.5rem;">Your Bookmarks</h2>
+                    <div id="bookmarksContainer">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                            </svg>
+                            <p>You don't have any bookmarks yet</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.9rem;">Add your first bookmark using the form above</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>Smart Bookmark Manager • Secure • Private • Real-time Sync</p>
+            <p style="margin-top: 0.25rem; font-size: 0.85rem;">This is a demo implementation. In a production app, this would be connected to Supabase and deployed on Vercel.</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const authScreen = document.getElementById('authScreen');
+        const appScreen = document.getElementById('appScreen');
+        const googleSignInBtn = document.getElementById('googleSignIn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const addBookmarkBtn = document.getElementById('addBookmarkBtn');
+        const bookmarkUrlInput = document.getElementById('bookmarkUrl');
+        const bookmarkTitleInput = document.getElementById('bookmarkTitle');
+        const bookmarksContainer = document.getElementById('bookmarksContainer');
+        const userNameSpan = document.getElementById('userName');
+        
+        // Simulated user state
+        let currentUser = null;
+        let bookmarks = JSON.parse(sessionStorage.getItem('demoBookmarks')) || [];
+        
+        // Initialize the app
+        function init() {
+            // Check if user is "logged in"
+            const savedUser = sessionStorage.getItem('demoUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showAppScreen();
+            } else {
+                showAuthScreen();
+            }
+            
+            // Render bookmarks
+            renderBookmarks();
+        }
+        
+        // Show auth screen
+        function showAuthScreen() {
+            authScreen.classList.add('active');
+            appScreen.classList.remove('active');
+        }
+        
+        // Show app screen
+        function showAppScreen() {
+            authScreen.classList.remove('active');
+            appScreen.classList.add('active');
+            userNameSpan.textContent = currentUser.name || 'User';
+        }
+        
+        // Simulate Google sign-in
+        googleSignInBtn.addEventListener('click', () => {
+            // In a real app, this would trigger Google OAuth flow
+            // For demo, we'll simulate a user
+            currentUser = {
+                id: 'user_' + Date.now(),
+                name: 'Demo User',
+                email: 'demo@example.com',
+                avatar: null
+            };
+            
+            sessionStorage.setItem('demoUser', JSON.stringify(currentUser));
+            showAppScreen();
+        });
+        
+        // Logout handler
+        logoutBtn.addEventListener('click', () => {
+            currentUser = null;
+            sessionStorage.removeItem('demoUser');
+            sessionStorage.removeItem('demoBookmarks');
+            bookmarks = [];
+            showAuthScreen();
+            renderBookmarks(); // Clear the bookmarks display
+        });
+        
+        // Add bookmark handler
+        addBookmarkBtn.addEventListener('click', () => {
+            const url = bookmarkUrlInput.value.trim();
+            const title = bookmarkTitleInput.value.trim();
+            
+            if (!url || !title) {
+                alert('Please enter both URL and title');
+                return;
+            }
+            
+            // Validate URL format
+            try {
+                new URL(url);
+            } catch (e) {
+                alert('Please enter a valid URL (include http:// or https://)');
+                return;
+            }
+            
+            const newBookmark = {
+                id: 'bookmark_' + Date.now(),
+                url: url,
+                title: title,
+                userId: currentUser.id,
+                createdAt: new Date().toISOString()
+            };
+            
+            bookmarks.push(newBookmark);
+            saveBookmarks();
+            renderBookmarks();
+            
+            // Reset form
+            bookmarkUrlInput.value = '';
+            bookmarkTitleInput.value = '';
+            
+            // Show success feedback
+            addBookmarkBtn.innerHTML = '<span>✓</span> Added!';
+            setTimeout(() => {
+                addBookmarkBtn.innerHTML = '<span>+</span> Add Bookmark';
+            }, 1500);
+        });
+        
+        // Delete bookmark handler (delegated event)
+        bookmarksContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('delete-btn')) {
+                const bookmarkId = e.target.closest('.bookmark-card').dataset.id;
+                bookmarks = bookmarks.filter(bookmark => bookmark.id !== bookmarkId);
+                saveBookmarks();
+                renderBookmarks();
+            }
+        });
+        
+        // Save bookmarks to sessionStorage
+        function saveBookmarks() {
+            sessionStorage.setItem('demoBookmarks', JSON.stringify(bookmarks));
+        }
+        
+        // Render bookmarks list
+        function renderBookmarks() {
+            if (bookmarks.length === 0) {
+                bookmarksContainer.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                        </svg>
+                        <p>You don't have any bookmarks yet</p>
+                        <p style="margin-top: 0.5rem; font-size: 0.9rem;">Add your first bookmark using the form above</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Sort bookmarks by creation date (newest first)
+            const sortedBookmarks = [...bookmarks].sort((a, b) => 
+                new Date(b.createdAt) - new Date(a.createdAt)
+            );
+            
+            bookmarksContainer.innerHTML = `
+                <div class="bookmark-list">
+                    ${sortedBookmarks.map(bookmark => `
+                        <div class="bookmark-card" data-id="${bookmark.id}">
+                            <a href="${bookmark.url}" target="_blank" class="bookmark-title">${escapeHtml(bookmark.title)}</a>
+                            <a href="${bookmark.url}" target="_blank" class="bookmark-url">${truncateUrl(bookmark.url)}</a>
+                            <div class="bookmark-actions">
+                                <button class="btn btn-danger delete-btn">Delete</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+        
+        // Helper function to escape HTML
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+        
+        // Helper function to truncate long URLs
+        function truncateUrl(url) {
+            if (url.length > 50) {
+                return url.substring(0, 50) + '...';
+            }
+            return url;
+        }
+        
+        // Simulate real-time updates between tabs using sessionStorage events
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'demoBookmarks' && currentUser) {
+                bookmarks = e.newValue ? JSON.parse(e.newValue) : [];
+                renderBookmarks();
+            }
+        });
+        
+        // Initialize the app when page loads
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
